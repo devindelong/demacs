@@ -1,4 +1,4 @@
-;;; demacs-git.el --- Git configuration.
+;;; demacs-git.el --- Git configuration.  -*- lexical-binding: t; -*-
 ;;
 ;;; Commentary:
 ;;
@@ -7,7 +7,6 @@
 ;; Packages:
 ;;
 ;; - magit
-;; - git-commit
 ;; - forge
 ;; - diff-hl
 ;;
@@ -16,7 +15,6 @@
 
 ;; Magical git.
 (use-package magit
-  :straight t
   :diminish magit-auto-revert-mode
   :diminish auto-revert-mode
   :bind (("C-c g" . #'magit-status))
@@ -32,13 +30,11 @@
 
 ;; Integration with Git-hub.
 (use-package forge
-  :straight t
   :after magit)
 
 
 ;; Highlights the git gutter.
 (use-package diff-hl
-  :straight t
   :config
   (global-diff-hl-mode)
   (diff-hl-flydiff-mode)

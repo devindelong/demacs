@@ -1,4 +1,4 @@
-;;; demacs-ui.el --- UI configuration.
+;;; demacs-ui.el --- UI configuration.  -*- lexical-binding: t; -*-
 ;;
 ;;; Commentary:
 ;;
@@ -6,18 +6,19 @@
 ;;
 ;;; Packages:
 ;;
+;; - rainbow-delimiters
+;; - solaire-mode
 ;; - bar-cursor
 ;; - multiple-cursors
 ;; - highlight-numbers
 ;; - hl-line
+;; - hide-mode-line
 ;; - highlight-indent-guides
 ;; - doom-modeline
 ;; - treemacs
 ;; - treemacs-projectile
 ;; - treemacs-magit
 ;; - centaur-tabs
-;; - kaolin-themes
-;; - doom-themes
 ;;
 ;;; Code:
 
@@ -47,7 +48,6 @@
 
 ;; Pretty delimiter pairs.
 (use-package rainbow-delimiters
-  :straight t
   :hook
   (prog-mode . rainbow-delimiters-mode))
 
@@ -57,16 +57,14 @@
 ;; (like popups, sidebars, log buffers, terminals, etc) by giving the latter a slightly
 ;; different -- often darker -- background
 (use-package solaire-mode
-  :straight t
   :config
-  (setq solaire-mode-remap-fringe t)
+  ;; The fringe is remapped by default on Emacs 27+ (see `solaire-mode-remap-alist').
   (solaire-global-mode))
 
 
 ;; Emacs Lisp package that changes the Emacs cursor from a block into a bar. In
 ;; overwrite-mode, the cursor will change into a block.
 (use-package bar-cursor
-  :straight t
   :after diminish
   :diminish
   :config
@@ -75,7 +73,6 @@
 
 ;; Support for multiple cursor selection and editing.
 (use-package multiple-cursors
-  :straight t
   :bind (("C->" . mc/mark-next-like-this)
          ("C-<" . mc/mark-previous-like-this)
          ("C-c C-SPC" . mc/mark-all-like-this)))
@@ -83,7 +80,6 @@
 
 ;; Custom syntax highlighting for numbers.
 (use-package highlight-numbers
-  :straight t
   :diminish
   :hook
   (prog-mode . highlight-numbers-mode))
@@ -91,18 +87,15 @@
 
 ;; Highlight the current line.
 (use-package hl-line
-  :straight t
   :hook
   (prog-mode . hl-line-mode)
   (text-mode . hl-line-mode))
 
 (use-package hide-mode-line
-  :straight t
   :hook (treemacs-mode . hide-mode-line-mode))
 
 ;; Highlight indent guides.
 (use-package highlight-indent-guides
-  :straight t
   :config
   (progn
     (setq
@@ -133,7 +126,7 @@
      ;;   highlight-indent-guides--bitmap-line: A guide is a solid vertical line.
      ;;
      ;; Or, write your own.
-     highlight-indent-guides-bitmap-function 'highlight-indent-guides--bitmap-line))
+     highlight-indent-guides-bitmap-function 'highlight-indent-guides--bitmap-dots))
 
   :hook
   ;; Only display indentation guides when in a programming mode.
@@ -142,9 +135,9 @@
 
 ;; Doom modeline
 (use-package doom-modeline
-  :straight t
   :init (doom-modeline-mode 1)
   :config
+  ;; Show the column number and the buffer size in the mode line.
   (column-number-mode)
   (size-indication-mode)
   (setq doom-modeline-buffer-file-name-style 'auto
@@ -163,7 +156,6 @@
 
 
 (use-package treemacs
-  :straight t
   :config
   (progn
     (setq treemacs-collapse-dirs                   (if treemacs-python-executable 3 0)
@@ -210,7 +202,7 @@
           treemacs-space-between-root-nodes        t
           treemacs-tag-follow-cleanup              t
           treemacs-tag-follow-delay                1.5
-          treemacs-text-scale                      nil
+          treemacs-text-scale                      0.5
           treemacs-user-mode-line-format           nil
           treemacs-user-header-line-format         nil
           treemacs-wide-toggle-width               70
@@ -253,25 +245,16 @@
 
 ;; Integration with projectile.
 (use-package treemacs-projectile
-  :straight t
   :diminish
   :after (treemacs projectile))
 
 
 ;; Integration with magit.
 (use-package treemacs-magit
-  :straight t
-  :after (treemacs magit)
-  :ensure t)
+  :after (treemacs magit))
 
 
-;; Nerdicons.
-(use-package treemacs-nerd-icons
-  :straight t
-  :after (treemacs nerd-icons)
-  :config
-  (treemacs-load-theme "nerd-icons"))
-
+;; Treemacs icons come from doom-themes' "doom-colors" theme (see demacs-themes.el).
 
 ;; -----------------------------------------------------------------------------
 ;; Centaur tabs
@@ -279,10 +262,13 @@
 
 
 (use-package centaur-tabs
-  :straight t
-  :config
+  :init
+  ;; centaur-tabs picks its icon set when it loads, so these must be set before then.
+  ;; Use nerd-icons, like the mode line, treemacs and dired.
   (setq centaur-tabs-set-icons t
-        centaur-tabs-show-new-tab-button t
+        centaur-tabs-icon-type 'nerd-icons)
+  :config
+  (setq centaur-tabs-show-new-tab-button t
         centaur-tabs-set-close-button t
         centaur-tabs-enable-ido-completion nil
         centaur-tabs-style 'rounded
@@ -290,11 +276,14 @@
         centaur-tabs-height 38
         centaur-tabs-gray-out-icons 'buffer
         centaur-tabs-modified-marker ""
-        centaur-tabs-show-navigation-buttons nil
-        centaur-tabs-group-by-projectile-project t)
+        centaur-tabs-show-navigation-buttons nil)
 
   (centaur-tabs-headline-match)
   (centaur-tabs-mode t)
+
+  ;; Group tabs by projectile project. This is a command, not a variable: it sets
+  ;; `centaur-tabs-buffer-groups-function' and refreshes the tabs.
+  (centaur-tabs-group-by-projectile-project)
 
   :bind
   (("C-{" . #'centaur-tabs-backward)

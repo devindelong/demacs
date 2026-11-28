@@ -7,9 +7,6 @@
 ;;
 ;;; Code:
 
-(use-package general
-  :straight t)
-
 (setq
  ;; No need to see GNU agitprop.
  inhibit-startup-screen t
@@ -27,8 +24,6 @@
  mark-even-if-inactive nil
  ;; Let C-k delete the whole line.
  kill-whole-line t
- ;; search should be case-sensitive by default
- case-fold-search t
  ;; accept 'y' or 'n' instead of yes/no
  ;; the documentation advises against setting this variable
  ;; the documentation can get bent imo
@@ -61,10 +56,14 @@
  comment-empty-lines t
  )
 
-;; cursor height won’t vary
-(setq-default cursor-type 'bar)
+;; Searches are case-sensitive by default. `case-fold-search' is buffer-local, so it
+;; needs setq-default. Toggle it for a single isearch with M-c.
+(setq-default case-fold-search nil)
 
- ;; Default to 80 for fill column
+;; Indent with spaces unless a mode asks for tabs (makefile-mode and go-mode do).
+(setq-default indent-tabs-mode nil)
+
+;; Default to 90 for fill column.
 (setq-default fill-column 90)
 
 ;; Prevent backup files from littering the filesystem.
@@ -72,7 +71,7 @@
       auto-save-default nil
       create-lockfiles nil)
 
-;; Saves Emacs command history.
+;; Saves minibuffer history across Emacs restarts.
 (savehist-mode)
 
 ;; Highlight matching braces
@@ -90,14 +89,19 @@
 (prefer-coding-system 'utf-8-unix)
 (set-default-coding-systems 'utf-8-unix)
 
+;; No menu bar, in the GUI or the terminal. In the macOS GUI, the bar at the top of the
+;; screen belongs to the system, so this only empties it down to the application menu.
+(menu-bar-mode -1)
+
+;; No tool bar. Also outside the `when' below, so that GUI frames opened later from a
+;; daemon (emacsclient -c), which has no window system during init, don't get one.
+(when (fboundp 'tool-bar-mode)
+  (tool-bar-mode -1))   ;; Emacs has the ugliest toolbar icons.
+
 ;; Configure UI elements when using the GUI version of Emacs.
-(if (window-system)
-  (progn
-    (tool-bar-mode -1)    ;; Emacs has the ugliest toolbar icons.
-    (scroll-bar-mode -1)  ;; Scroll bars don't look nice with the sidebar.
-    (tooltip-mode -1)     ;; Annoying.
-    (menu-bar-mode 1))    ;; We want the menu bar with MacOS at least.
-  (menu-bar-mode -1))
+(when (window-system)
+  (scroll-bar-mode -1)  ;; Scroll bars don't look nice with the sidebar.
+  (tooltip-mode -1))    ;; Annoying.
 
 ;; Change key bindings on Mac OS.
 (when (eq system-type 'darwin)
@@ -107,11 +111,13 @@
   (setq mac-function-modifier 'none))
 
 
-;; Forces Emacs to truncate lines that are too long rather than wrapping them
-;; Consider doing this only for window-system?
+;; Scroll horizontally with the trackpad or by tilting the mouse wheel (useful with the
+;; truncated lines below), with the horizontal direction inverted.
 (setq mouse-wheel-tilt-scroll t
       mouse-wheel-flip-direction t)
 
+;; Truncate lines that are too long rather than wrapping them. New buffers that don't
+;; pick a mode of their own (such as a new buffer from C-x b) start in text-mode.
 (setq-default truncate-lines t
               major-mode 'text-mode)
 
