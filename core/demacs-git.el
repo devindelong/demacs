@@ -13,11 +13,24 @@
 ;;; Code:
 
 
+(defun demacs/magit-display-buffer (buffer)
+  "Display magit BUFFER without splitting a window into rows.
+Magit's default lets Emacs split a window when it needs a new one, and
+columns too narrow to split side by side get split top and bottom into
+two short windows. With `split-height-threshold' nil, Emacs splits side
+by side when the window is wide enough, and otherwise shows BUFFER in
+another whole window (column) instead."
+  (let ((split-height-threshold nil))
+    (magit-display-buffer-traditional buffer)))
+
+
 ;; Magical git.
 (use-package magit
   :diminish magit-auto-revert-mode
   :diminish auto-revert-mode
   :bind (("C-c g" . #'magit-status))
+  :custom
+  (magit-display-buffer-function #'demacs/magit-display-buffer)
   :config
   (add-to-list 'magit-no-confirm 'stage-all-changes))
 

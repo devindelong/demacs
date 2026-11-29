@@ -261,6 +261,41 @@
 ;; -----------------------------------------------------------------------------
 
 
+(defun demacs/centaur-tabs-hidden-buffer-p (buffer)
+  "Non-nil if BUFFER should not be a tab.
+That is: Emacs's special buffers, whose names start with \"*\" or a space
+\(*scratch*, *Messages*, *Help*, *compilation*, eglot's logs, ...),
+treemacs, and magit's buffers (status, log, diff, ...; their modes all derive
+from `magit-mode') and commit message. Buffers visiting a file, dired,
+eshell and vterm buffers are kept."
+  (with-current-buffer buffer
+    (or (bound-and-true-p git-commit-mode) ; COMMIT_EDITMSG visits a file
+        (and (not buffer-file-name)
+             (not (derived-mode-p 'dired-mode 'eshell-mode 'vterm-mode))
+             (or (string-match-p "\\`[ *]" (buffer-name))
+                 (derived-mode-p 'treemacs-mode 'magit-mode))))))
+
+
+(defun demacs/centaur-tabs-buffer-list ()
+  "Buffers to show as tabs: centaur-tabs' usual list, without special buffers.
+See `demacs/centaur-tabs-hidden-buffer-p'. centaur-tabs already hides the tab
+bar inside such buffers, but by default they still appear as tabs: magit's in
+the project's group, the others in Misc and Term, and any of them while it is
+the current buffer (e.g. treemacs after clicking into it)."
+  (seq-remove #'demacs/centaur-tabs-hidden-buffer-p (centaur-tabs-buffer-list)))
+
+
+(defun demacs/centaur-tabs-buffer-groups ()
+  "Tab group of the current buffer: its projectile project, as usual.
+An eshell or vterm buffer goes in the project of the directory it was started
+in; centaur-tabs would otherwise put it in Misc or Term, away from the
+project's files, because its name starts with \"*\" or it runs a process."
+  (if-let* (((derived-mode-p 'eshell-mode 'vterm-mode))
+            (root (ignore-errors (projectile-project-root))))
+      (list (projectile-project-name root))
+    (centaur-tabs-projectile-buffer-groups)))
+
+
 (use-package centaur-tabs
   :init
   ;; centaur-tabs picks its icon set when it loads, so these must be set before then.
@@ -278,12 +313,17 @@
         centaur-tabs-modified-marker ""
         centaur-tabs-show-navigation-buttons nil)
 
+  ;; Leave magit, treemacs and other special buffers out of the tabs.
+  (setq centaur-tabs-buffer-list-function #'demacs/centaur-tabs-buffer-list)
+
   (centaur-tabs-headline-match)
   (centaur-tabs-mode t)
 
   ;; Group tabs by projectile project. This is a command, not a variable: it sets
   ;; `centaur-tabs-buffer-groups-function' and refreshes the tabs.
   (centaur-tabs-group-by-projectile-project)
+  ;; ...but with eshell and vterm in their project's group, next to its files.
+  (setq centaur-tabs-buffer-groups-function #'demacs/centaur-tabs-buffer-groups)
 
   :bind
   (("C-{" . #'centaur-tabs-backward)

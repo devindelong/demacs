@@ -19,6 +19,7 @@
 ;; - which-key
 ;; - exec-path-from-shell
 ;; - docker
+;; - vterm
 ;; - projectile
 ;; - color
 ;; - ansi-color
@@ -39,7 +40,6 @@
 ;; - nerd-icons-dired
 ;; - flycheck
 ;; - flycheck-posframe
-;; - flycheck-eglot
 ;; - corfu
 ;; - cape
 ;; - vertico
@@ -137,6 +137,21 @@
 ;; Run Docker commands in Emacs.
 (use-package docker
   :bind ("C-c d" . docker))
+
+
+;; A real terminal in Emacs: vterm runs your shell (zsh) in a terminal emulator built
+;; on libvterm, so full-screen programs (htop, less, ssh, ...) work as in a terminal
+;; app. C-c t opens one in the current directory; C-u C-c t opens another. Inside it,
+;; most keys go to the shell; C-c C-t switches to copy mode (move and copy like a normal
+;; buffer, RET to copy and return). It needs a compiled module, which uses Homebrew's
+;; libvterm and cmake (brew install libvterm cmake); it's built automatically the first
+;; time vterm loads on a new machine.
+(use-package vterm
+  :bind ("C-c t" . vterm)
+  :custom
+  (vterm-always-compile-module t) ; Build the module without asking
+  (vterm-max-scrollback 10000)
+  (vterm-kill-buffer-on-exit t))  ; Close the buffer when the shell exits
 
 ;; -----------------------------------------------------------------------------
 ;; Miscellaneous
@@ -306,13 +321,18 @@
 
 
 ;; Shows the assembly the compiler generates for the current C, C++ or Rust buffer,
-;; side by side, recompiling as you edit; matching source and assembly lines are
-;; highlighted together. C-c b starts it. It compiles with the file's command from
-;; compile_commands.json, found by searching upward from the file: for ptl, link
-;; build/release/compile_commands.json into the project root to get the real ARM
-;; flags (otherwise it uses the host's gcc/g++ with default flags).
+;; side by side; matching source and assembly lines are highlighted together. C-c b
+;; compiles and shows it (M-x beardbolt-mode recompiles as you edit); C-c B clears the
+;; colours. It compiles with the file's command from compile_commands.json, found by
+;; searching upward from the file; ptl's CMakeLists.txt links its build's file into
+;; the project root (otherwise beardbolt uses the host's gcc/g++, whose Mach-O
+;; assembly it can't read).
 (use-package beardbolt
-  :bind ("C-c b" . beardbolt-compile)
+  :bind (("C-c b" . beardbolt-compile)
+         ;; Remove the matching-line colours from the source and assembly buffers.
+         ;; beardbolt only does this itself when the assembly buffer is killed, not
+         ;; when its window is closed or it's hidden.
+         ("C-c B" . beardbolt-clear-rainbow-overlays))
   :config
   ;; Rust buffers are in rustic-mode, which beardbolt doesn't know by name.
   (add-to-list 'beardbolt-languages
@@ -409,19 +429,20 @@
 
 ;; Flycheck is a modern on-the-fly syntax checking extension for GNU Emacs, intended as
 ;; replacement for the older Flymake extension which is part of GNU Emacs.
+;;
+;; Flycheck 38 and newer report Eglot's diagnostics themselves, with
+;; `global-flycheck-eglot-mode'. The separate flycheck-eglot package defines the same names,
+;; so the two must not both be loaded: running both mixed their functions and broke
+;; automatic checking with (wrong-type-argument listp ...) errors.
 (use-package flycheck
-  :hook (after-init . global-flycheck-mode))
+  :hook (after-init . global-flycheck-mode)
+  :config
+  (global-flycheck-eglot-mode 1))
 
 
 (use-package flycheck-posframe
   :after flycheck
   :config (add-hook 'flycheck-mode-hook #'flycheck-posframe-mode))
-
-
-(use-package flycheck-eglot
-  :after (flycheck eglot)
-  :config
-  (global-flycheck-eglot-mode 1))
 
 
 ;; -----------------------------------------------------------------------------

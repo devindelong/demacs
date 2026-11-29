@@ -95,11 +95,18 @@ level) when NODE is inside one or more preprocessor blocks there; nil otherwise.
 
 ;; Formats on save. clang-format+-mode only turns formatting on when the project has a
 ;; .clang-format (or _clang-format) file; set `clang-format+-always-enable' to format
-;; without one. By default it reformats the function or class around each change; see
-;; `clang-format+-context'. To format by hand, use C-c f / C-c r above.
+;; without one. To format by hand, use C-c f / C-c r above.
+;;
+;; It reformats only the lines changed since the last save. Its default, `definition'
+;; (the whole function or class around each change), finds that function with CC Mode's
+;; parser, which the tree-sitter modes (c-ts-mode, c++-ts-mode) do not set up: saving then
+;; failed with "Before-save hook error: (wrong-type-argument stringp nil)". `buffer'
+;; would also work, but reformats untouched lines in files not yet clang-formatted.
 (use-package clang-format+
   :hook ((c-mode c++-mode java-mode objc-mode protobuf-mode
-          c-ts-mode c++-ts-mode java-ts-mode) . clang-format+-mode))
+          c-ts-mode c++-ts-mode java-ts-mode) . clang-format+-mode)
+  :custom
+  (clang-format+-context 'modification))
 
 ;; -----------------------------------------------------------------------------
 ;; Whitespace handling
