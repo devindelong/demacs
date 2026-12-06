@@ -520,7 +520,7 @@
   :custom
   (completion-styles '(orderless basic))
   (completion-category-overrides '((file (styles basic partial-completion))))
-  (orderless-component-separator 'orderless-escapable-split-on-space)
+  (orderless-component-separator 'orderless-escapable-split)
   (orderless-matching-styles
    '(orderless-literal
      orderless-prefixes
@@ -652,6 +652,10 @@
   ;; Optionally configure the narrowing key.
   ;; Both < and C-+ work reasonably well.
   (setq consult-narrow-key "<") ;; (kbd "C-+")
+
+  ;; Make consult-grep (and rgrep/lgrep) skip build directories.
+  (with-eval-after-load 'grep
+    (add-to-list 'grep-find-ignored-directories "build"))
 
   ;; Optionally make narrowing help available in the minibuffer.
   ;; You may want to use `embark-prefix-help-command' or which-key instead.
