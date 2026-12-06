@@ -1,4 +1,4 @@
-;;; demacs-themes.el --- Theme configuration.
+;;; demacs-themes.el --- Theme configuration.  -*- lexical-binding: t; -*-
 ;;
 ;;; Commentary:
 ;;
@@ -7,67 +7,27 @@
 ;;
 ;;; Packages:
 ;;
-;; - kaolin-themes
 ;; - doom-themes
 ;;
 ;;; Code:
 
 
-;;
-;; Custom Treemacs Atom Themes
-;;
-
-(require 'treemacs-atom-theme)
-
-;;
-;; Kaolin themes
-;;
-
-(use-package kaolin-themes
-  :straight t)
-
-;;
-;; HC Zenburn
-;;
-
-(use-package hc-zenburn-theme
-  :straight t)
-
-;;
-;; Atom
-;;
-
-(use-package atom-one-dark-theme
-  :straight t)
-
-;;
-;; Doom themes
-;;
-
 (use-package doom-themes
-  :straight t
   :config
   ;; Global settings (defaults)
   (setq doom-themes-enable-bold t    ; if nil, bold is universally disabled
         doom-themes-enable-italic t) ; if nil, italics is universally disabled
 
-  ;; (defvar doom-themes-treemacs-theme "Atom")
-  ;; (defvar doom-themes-treemacs-theme "doom-colors")
-    (defvar doom-themes-treemacs-theme "doom-atom")
+  ;; Treemacs icon theme, applied by `doom-themes-treemacs-config' below. Both choices use
+  ;; nerd-icons: "doom-colors" is colorful, "doom-atom" is minimal.
+  (setq doom-themes-treemacs-theme "doom-colors")
 
   (doom-themes-visual-bell-config)
   (doom-themes-treemacs-config)
-  (doom-themes-org-config))
+  (doom-themes-org-config)
 
-;;
-;; Hooks
-;;
-
-(defun demacs/init-theme ()
-  "Set the theme."
-  (load-theme 'doom-sourcerer t))
-
-(add-hook 'emacs-startup-hook #'demacs/init-theme)
+:hook
+(emacs-startup . (lambda () (load-theme 'doom-sourcerer t))))
 
 (provide 'demacs-themes)
 

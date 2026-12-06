@@ -1,4 +1,4 @@
-;;; demacs-general.el --- General configuration.
+;;; demacs-general.el --- General configuration. -*- lexical-binding: t; -*-
 ;;
 ;;; Commentary:
 ;;
@@ -6,7 +6,6 @@
 ;;
 ;;
 ;;; Code:
-
 
 (setq
  ;; No need to see GNU agitprop.
@@ -25,8 +24,6 @@
  mark-even-if-inactive nil
  ;; Let C-k delete the whole line.
  kill-whole-line t
- ;; search should be case-sensitive by default
- case-fold-search nil
  ;; accept 'y' or 'n' instead of yes/no
  ;; the documentation advises against setting this variable
  ;; the documentation can get bent imo
@@ -39,8 +36,6 @@
  load-prefer-newer t
  ;; when I say to quit, I mean quit
  confirm-kill-processes nil
- ;; unicode ellipses are better
- truncate-string-ellipsis "…"
  ;; I want to close these fast, so switch to it so I can just hit 'q'
  help-window-select t
  ;; this certainly can't hurt anything
@@ -61,20 +56,27 @@
  comment-empty-lines t
  )
 
- ;; Default to 80 for fill column
-(setq-default fill-column 80)
+;; Searches are case-sensitive by default. `case-fold-search' is buffer-local, so it
+;; needs setq-default. Toggle it for a single isearch with M-c.
+(setq-default case-fold-search nil)
+
+;; Indent with spaces unless a mode asks for tabs (makefile-mode and go-mode do).
+(setq-default indent-tabs-mode nil)
+
+;; Default to 90 for fill column.
+(setq-default fill-column 90)
 
 ;; Prevent backup files from littering the filesystem.
 (setq make-backup-files nil
       auto-save-default nil
       create-lockfiles nil)
 
-;; Saves Emacs command history.
+;; Saves minibuffer history across Emacs restarts.
 (savehist-mode)
 
 ;; Highlight matching braces
-(show-paren-mode 1)
-(setq show-paren-style 'parenthesis)
+;; (show-paren-mode 1)
+;; (setq show-paren-style 'parenthesis)
 
 ;; If you enable Delete Selection mode, a minor mode, then inserting text while
 ;; the mark is active causes the selected text to be deleted first. This is
@@ -87,36 +89,42 @@
 (prefer-coding-system 'utf-8-unix)
 (set-default-coding-systems 'utf-8-unix)
 
+;; No menu bar, in the GUI or the terminal. In the macOS GUI, the bar at the top of the
+;; screen belongs to the system, so this only empties it down to the application menu.
+(menu-bar-mode -1)
+
+;; No tool bar. Also outside the `when' below, so that GUI frames opened later from a
+;; daemon (emacsclient -c), which has no window system during init, don't get one.
+(when (fboundp 'tool-bar-mode)
+  (tool-bar-mode -1))   ;; Emacs has the ugliest toolbar icons.
+
 ;; Configure UI elements when using the GUI version of Emacs.
-(if (window-system)
-  (progn
-    (tool-bar-mode -1)    ;; Emacs has the ugliest toolbar icons.
-    (scroll-bar-mode -1)  ;; Scroll bars don't look nice with the sidebar.
-    (tooltip-mode -1)     ;; Annoying.
-    (menu-bar-mode 1))    ;; We want the menu bar with MacOS at least.
-  (menu-bar-mode -1))
+(when (window-system)
+  (scroll-bar-mode -1)  ;; Scroll bars don't look nice with the sidebar.
+  (tooltip-mode -1))    ;; Annoying.
 
-;; Smooth scrolling
-(setq scroll-margin 1
-      scroll-step 1
-      scroll-conservatively 10000
-      scroll-preserve-screen-position 1)
+;; Change key bindings on Mac OS.
+(when (eq system-type 'darwin)
+  (setq mac-command-modifier 'meta)    ;; Set Command (⌘) as Meta
+  (setq mac-option-modifier 'super)    ;; Set Option (⌥) as Super
+  (setq mac-control-modifier 'control) ;; Optional: keep Control and Function keys as they are
+  (setq mac-function-modifier 'none))
 
-;; Forces Emacs to truncate lines that are too long rather than wrapping them
-;; Consider doing this only for window-system?
+
+;; Scroll horizontally with the trackpad or by tilting the mouse wheel (useful with the
+;; truncated lines below), with the horizontal direction inverted.
 (setq mouse-wheel-tilt-scroll t
       mouse-wheel-flip-direction t)
-(setq-default truncate-lines t)
 
-;; Set default mode
-(setq-default major-mode 'text-mode)
+;; Truncate lines that are too long rather than wrapping them. New buffers that don't
+;; pick a mode of their own (such as a new buffer from C-x b) start in text-mode.
+(setq-default truncate-lines t
+              major-mode 'text-mode)
 
-(use-package general
-  :straight t)
 
 (add-hook 'text-mode-hook 'flyspell-mode)
 
-;; Open Emacs on fullscreen
+;; Open Emacs on full screen.
 (add-to-list 'default-frame-alist '(fullscreen . maximized))
 
 

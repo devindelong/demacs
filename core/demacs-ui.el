@@ -1,4 +1,4 @@
-;;; demacs-ui.el --- UI configuration.
+;;; demacs-ui.el --- UI configuration.  -*- lexical-binding: t; -*-
 ;;
 ;;; Commentary:
 ;;
@@ -6,24 +6,23 @@
 ;;
 ;;; Packages:
 ;;
+;; - rainbow-delimiters
+;; - solaire-mode
 ;; - bar-cursor
 ;; - multiple-cursors
 ;; - highlight-numbers
 ;; - hl-line
+;; - hide-mode-line
 ;; - highlight-indent-guides
 ;; - doom-modeline
 ;; - treemacs
 ;; - treemacs-projectile
 ;; - treemacs-magit
 ;; - centaur-tabs
-;; - kaolin-themes
-;; - doom-themes
 ;;
 ;;; Code:
 
-;;
-;; Window Managenent
-;;
+
 
 (defun demacs/split-window-horizontally ()
   "Split a window horizontally and balance them."
@@ -32,6 +31,7 @@
   (balance-windows)
   (other-window 1))
 
+
 (defun demacs/split-window-vertically ()
   "Split a window vertically and balance them."
   (interactive)
@@ -39,75 +39,63 @@
   (balance-windows)
   (other-window 1))
 
+
 (defun demacs/close-window ()
   (interactive)
   (delete-window)
   (balance-windows))
 
-;; Key bindings.
-(bind-key "C-x 0" #'demacs/close-window)
-(bind-key "C-x 2" #'demacs/split-window-horizontally)
-(bind-key "C-x 3" #'demacs/split-window-vertically)
 
-;;
-;; Bar Cursor
-;;
+;; Pretty delimiter pairs.
+(use-package rainbow-delimiters
+  :hook
+  (prog-mode . rainbow-delimiters-mode))
+
+
+;; Solaire-mode is an aesthetic plugin designed to visually distinguish "real" buffers
+;; (i.e. file-visiting code buffers where you do most of your work) from "unreal" buffers
+;; (like popups, sidebars, log buffers, terminals, etc) by giving the latter a slightly
+;; different -- often darker -- background
+(use-package solaire-mode
+  :config
+  ;; The fringe is remapped by default on Emacs 27+ (see `solaire-mode-remap-alist').
+  (solaire-global-mode))
+
+
 ;; Emacs Lisp package that changes the Emacs cursor from a block into a bar. In
 ;; overwrite-mode, the cursor will change into a block.
-;;
-
 (use-package bar-cursor
-  :straight t
   :after diminish
   :diminish
   :config
   (bar-cursor-mode 1))
 
-;;
-;; Multiple cursors
-;;
-;; Support for multiple cursor selection and editing.
-;;
 
+;; Support for multiple cursor selection and editing.
 (use-package multiple-cursors
-  :straight t
   :bind (("C->" . mc/mark-next-like-this)
          ("C-<" . mc/mark-previous-like-this)
          ("C-c C-SPC" . mc/mark-all-like-this)))
 
-;;
-;; Highlight numbers
-;;
-;; Custom syntax highlighting for numbers.
-;;
 
+;; Custom syntax highlighting for numbers.
 (use-package highlight-numbers
-  :straight t
   :diminish
-  :config
-  (set-face-attribute 'highlight-numbers-number nil :weight 'normal)
   :hook
   (prog-mode . highlight-numbers-mode))
 
-;;
-;; HL line
-;;
-;; Highlight the current line.
-;;
 
+;; Highlight the current line.
 (use-package hl-line
-  :straight t
   :hook
   (prog-mode . hl-line-mode)
   (text-mode . hl-line-mode))
 
+(use-package hide-mode-line
+  :hook (treemacs-mode . hide-mode-line-mode))
 
-;;
-;; Highlight indent guides
-;;
-
+;; Highlight indent guides.
 (use-package highlight-indent-guides
-  :straight t
   :config
   (progn
     (setq
@@ -138,38 +126,36 @@
      ;;   highlight-indent-guides--bitmap-line: A guide is a solid vertical line.
      ;;
      ;; Or, write your own.
-     highlight-indent-guides-bitmap-function 'highlight-indent-guides--bitmap-line))
+     highlight-indent-guides-bitmap-function 'highlight-indent-guides--bitmap-dots))
 
   :hook
   ;; Only display indentation guides when in a programming mode.
   (prog-mode . highlight-indent-guides-mode))
 
-;;
-;; Doom modeline
-;;
 
+;; Doom modeline
 (use-package doom-modeline
-  :straight t
+  :init (doom-modeline-mode 1)
   :config
+  ;; Show the column number and the buffer size in the mode line.
   (column-number-mode)
   (size-indication-mode)
   (setq doom-modeline-buffer-file-name-style 'auto
-        doom-modeline-height 30
+        doom-modeline-height 38
         doom-modeline-icon t
         doom-modeline-major-mode-icon t
         doom-modeline-major-mode-color-icon t
         doom-modeline-lsp t
         doom-modeline-env-version t
-        )
-  :hook
-  (after-init . doom-modeline-mode))
+        ))
 
-;;
+
+;; -----------------------------------------------------------------------------
 ;; Treemacs
-;;
+;; -----------------------------------------------------------------------------
+
 
 (use-package treemacs
-  :straight t
   :config
   (progn
     (setq treemacs-collapse-dirs                   (if treemacs-python-executable 3 0)
@@ -189,7 +175,7 @@
           treemacs-header-scroll-indicators        '(nil . "^^^^^^")
           treemacs-hide-dot-git-directory          t
           treemacs-indentation                     2
-          ;; treemacs-indentation-string              "\n "
+          treemacs-indentation-string              " "
           treemacs-is-never-other-window           nil
           treemacs-max-git-entries                 5000
           treemacs-missing-project-action          'ask
@@ -216,7 +202,7 @@
           treemacs-space-between-root-nodes        t
           treemacs-tag-follow-cleanup              t
           treemacs-tag-follow-delay                1.5
-          treemacs-text-scale                      nil
+          treemacs-text-scale                      0.5
           treemacs-user-mode-line-format           nil
           treemacs-user-header-line-format         nil
           treemacs-wide-toggle-width               70
@@ -252,76 +238,116 @@
         ("C-x t d"   . treemacs-select-directory)
         ("C-x t B"   . treemacs-bookmark)
         ("C-x t C-t" . treemacs-find-file)
-        ("C-x t M-t" . treemacs-find-tag)
-        )
-  )
+        ("C-x t M-t" . treemacs-find-tag))
 
-;;
-;; Treemacs projectile
-;;
+  :hook (emacs-startup . treemacs))
 
+
+;; Integration with projectile.
 (use-package treemacs-projectile
-  :straight t
   :diminish
   :after (treemacs projectile))
 
-;;
-;; Treemacs magit
-;;
 
+;; Integration with magit.
 (use-package treemacs-magit
-  :straight t
-  :after (treemacs magit)
-  :ensure t)
+  :after (treemacs magit))
 
-;;
-;; Treemacs dired icons
-;;
 
-(use-package treemacs-icons-dired
-  :hook (dired-mode . treemacs-icons-dired-enable-once)
-  :straight t)
+;; Treemacs icons come from doom-themes' "doom-colors" theme (see demacs-themes.el).
 
-;;
-;; Treemacs Hooks
-;;
+;; -----------------------------------------------------------------------------
+;; Centaur tabs
+;; -----------------------------------------------------------------------------
 
-;; Run treemacs on startup.
-(add-hook 'emacs-startup-hook 'treemacs)
 
-;; (add-hook 'prog-mode-hook #'display-fill-column-indicator-mode)
+(defun demacs/centaur-tabs-hidden-buffer-p (buffer)
+  "Non-nil if BUFFER should not be a tab.
+That is: Emacs's internal buffers, whose names start with a space, treemacs,
+and magit's buffers (status, log, diff, ...; their modes all derive from
+`magit-mode') and commit message. Buffers visiting a file, dired, eshell and
+vterm buffers, and *...* buffers (*Messages*, *scratch*, *Help*, ...) are
+kept."
+  (with-current-buffer buffer
+    (or (bound-and-true-p git-commit-mode) ; COMMIT_EDITMSG visits a file
+        (and (not buffer-file-name)
+             (not (derived-mode-p 'dired-mode 'eshell-mode 'vterm-mode))
+             (or (string-prefix-p " " (buffer-name))
+                 (derived-mode-p 'treemacs-mode 'magit-mode))))))
 
-;;
-;; Centaur Tabs
-;;
+
+(defun demacs/centaur-tabs-buffer-list ()
+  "Buffers to show as tabs: centaur-tabs' usual list, without magit, treemacs
+and Emacs's internal buffers. See `demacs/centaur-tabs-hidden-buffer-p'.
+centaur-tabs already hides the tab bar inside magit's status buffer, but by
+default these still appear as tabs: magit's in the project's group, and any of
+them while it is the current buffer (e.g. treemacs after clicking into it)."
+  (seq-remove #'demacs/centaur-tabs-hidden-buffer-p (centaur-tabs-buffer-list)))
+
+
+(defun demacs/centaur-tabs-buffer-groups ()
+  "Tab group of the current buffer: its projectile project, as usual.
+An eshell or vterm buffer goes in the project of the directory it was started
+in; centaur-tabs would otherwise put it in Misc or Term, away from the
+project's files, because its name starts with \"*\" or it runs a process."
+  (if-let* (((derived-mode-p 'eshell-mode 'vterm-mode))
+            (root (ignore-errors (projectile-project-root))))
+      (list (projectile-project-name root))
+    (centaur-tabs-projectile-buffer-groups)))
+
 
 (use-package centaur-tabs
-  :straight t
-  :after (all-the-icons)
-  :config
+  :init
+  ;; centaur-tabs picks its icon set when it loads, so these must be set before then.
+  ;; Use nerd-icons, like the mode line, treemacs and dired.
   (setq centaur-tabs-set-icons t
-        centaur-tabs-show-new-tab-button t
+        centaur-tabs-icon-type 'nerd-icons)
+  :config
+  (setq centaur-tabs-show-new-tab-button t
         centaur-tabs-set-close-button t
         centaur-tabs-enable-ido-completion nil
-        ;; Tab styles do not render properly in newer Emacs
         centaur-tabs-style 'rounded
         centaur-tabs-set-modified-marker t
-        centaur-tabs-height 32
+        centaur-tabs-height 38
         centaur-tabs-gray-out-icons 'buffer
         centaur-tabs-modified-marker ""
-        centaur-tabs-show-navigation-buttons t
-        centaur-tabs-group-by-projectile-project t)
+        centaur-tabs-show-navigation-buttons nil)
+
+  ;; Leave magit, treemacs and Emacs's internal buffers out of the tabs.
+  (setq centaur-tabs-buffer-list-function #'demacs/centaur-tabs-buffer-list)
 
   (centaur-tabs-headline-match)
   (centaur-tabs-mode t)
 
+  ;; Group tabs by projectile project. This is a command, not a variable: it sets
+  ;; `centaur-tabs-buffer-groups-function' and refreshes the tabs.
+  (centaur-tabs-group-by-projectile-project)
+  ;; ...but with eshell and vterm in their project's group, next to its files.
+  (setq centaur-tabs-buffer-groups-function #'demacs/centaur-tabs-buffer-groups)
+
   :bind
-  (
-    ("C-{" . #'centaur-tabs-backward)
-    ("C-}" . #'centaur-tabs-forward)
-    ("C-|" . #'centaur-tabs-toggle-groups)
-  )
-) ;; centaur-tabs
+  (("C-{" . #'centaur-tabs-backward)
+   ("C-}" . #'centaur-tabs-forward)
+   ("C-|" . #'centaur-tabs-toggle-groups)))
+
+
+;; -----------------------------------------------------------------------------
+;; Key bindings.
+;; -----------------------------------------------------------------------------
+
+
+(bind-key "C-x 0" #'demacs/close-window)
+(bind-key "C-x 2" #'demacs/split-window-vertically)
+(bind-key "C-x 3" #'demacs/split-window-horizontally)
+
+
+;; -----------------------------------------------------------------------------
+;; Hooks
+;; -----------------------------------------------------------------------------
+
+
+;; Column indicator line.
+;; (add-hook 'prog-mode-hook #'display-fill-column-indicator-mode)
 
 
 ;; Provide this package.

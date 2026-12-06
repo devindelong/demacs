@@ -1,59 +1,53 @@
-;;; demacs-git.el --- Git configuration.
+;;; demacs-git.el --- Git configuration.  -*- lexical-binding: t; -*-
 ;;
 ;;; Commentary:
 ;;
-;; This file contains git configuration options.
+;; This file contains git configuration.
 ;;
 ;; Packages:
 ;;
-;; - multiple-cursors
-;; - whitespace-cleanup-mode
-;; - highlight-numbers
+;; - magit
+;; - forge
+;; - diff-hl
 ;;
 ;;; Code:
 
-;;
+
+(defun demacs/magit-display-buffer (buffer)
+  "Display magit BUFFER without splitting a window into rows.
+Magit's default lets Emacs split a window when it needs a new one, and
+columns too narrow to split side by side get split top and bottom into
+two short windows. With `split-height-threshold' nil, Emacs splits side
+by side when the window is wide enough, and otherwise shows BUFFER in
+another whole window (column) instead."
+  (let ((split-height-threshold nil))
+    (magit-display-buffer-traditional buffer)))
+
+
+;; Magical git.
 (use-package magit
-  :straight t
   :diminish magit-auto-revert-mode
   :diminish auto-revert-mode
   :bind (("C-c g" . #'magit-status))
   :custom
-  (magit-repository-directories '(("~/src" . 1)))
+  (magit-display-buffer-function #'demacs/magit-display-buffer)
   :config
-  (defun demacs/commit-hook () (set-fill-column 80))
-  (add-hook 'git-commit-setup-hook #'demacs/commit-hook)
   (add-to-list 'magit-no-confirm 'stage-all-changes))
 
-;;
-;; (use-package libgit
-;;   :straight t
-;;   :after magit)
 
-;;
-;; (use-package magit-libgit
+;; (use-package git-commit
 ;;   :straight t
-;;   :after (magit libgit))
+;;   :config
+;;   (global-git-commit-mode 1))
 
-;;
-(use-package git-commit
-  :straight t
-  :config
-  (global-git-commit-mode 1))
 
 ;; Integration with Git-hub.
-;; Also integrates with other "forges"?
 (use-package forge
-  :straight t
   :after magit)
 
-;; hack to eliminate weirdness
-(unless (boundp 'bug-reference-auto-setup-functions)
-  (defvar bug-reference-auto-setup-functions '()))
 
 ;; Highlights the git gutter.
 (use-package diff-hl
-  :straight t
   :config
   (global-diff-hl-mode)
   (diff-hl-flydiff-mode)
